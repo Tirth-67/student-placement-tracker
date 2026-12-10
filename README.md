@@ -126,7 +126,7 @@ student-placement-tracker/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/<your-username>/student-placement-tracker.git
+git clone https://github.com/Tirth-67/student-placement-tracker.git
 cd student-placement-tracker
 ```
 
