@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error_code }} - {{ error_title }} | Student Placement Tracker{% endblock %}
+
+{% block content %}
+<div class="error-wrapper">
+    <div class="card error-card">
+        <div class="error-code">{{ error_code }}</div>
+        <h1 class="error-title">{{ error_title }}</h1>
+        <p class="error-message">{{ error_message }}</p>
+        <div class="error-actions">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Return to Dashboard</a>
+            <a href="{{ url_for('companies') }}" class="btn btn-secondary">Go to Companies</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

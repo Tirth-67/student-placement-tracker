@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Student Placement Tracker{% endblock %}</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("spt_theme");
+                if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-active-page="{{ active_page or 'dashboard' }}">
+    <!-- Ambient AI Gradient Mesh Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <span class="ambient-orb orb-1"></span>
+        <span class="ambient-orb orb-2"></span>
+        <span class="ambient-orb orb-3"></span>
+    </div>
+
+    <!-- Mobile Header Bar -->
+    <header class="mobile-header">
+        <button type="button" class="icon-btn mobile-menu-btn" id="sidebarToggle" aria-label="Toggle navigation menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+        <div class="mobile-brand">
+            <span class="brand-dot"></span>
+            <span>Placement Tracker</span>
+        </div>
+        <button type="button" class="icon-btn mobile-theme-btn js-theme-toggle" aria-label="Toggle night mode" title="Toggle Day / Night Mode">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+        </button>
+    </header>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="app-shell">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Placement Tracker</div>
+                    <div class="brand-subtitle">Student Career Hub</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Main navigation">
+                <div class="nav-section-label">Overview</div>
+                <a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                        <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                        <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+
+                <div class="nav-section-label">Placement Pipeline</div>
+                <a href="{{ url_for('companies') }}" class="nav-link {% if active_page == 'companies' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"></path>
+                        <path d="M5 21V7l8-4v18"></path>
+                        <path d="M19 21V11l-6-4"></path>
+                        <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"></path>
+                    </svg>
+                    <span>Companies</span>
+                </a>
+
+                <a href="{{ url_for('applications') }}" class="nav-link {% if active_page == 'applications' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                    <span>Applications</span>
+                </a>
+
+                <a href="{{ url_for('interviews') }}" class="nav-link {% if active_page == 'interviews' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>Interviews</span>
+                </a>
+
+                <div class="nav-section-label">Readiness</div>
+                <a href="{{ url_for('preparation') }}" class="nav-link {% if active_page == 'preparation' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <span>Preparation</span>
+                </a>
+
+                <a href="{{ url_for('notes') }}" class="nav-link {% if active_page == 'notes' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Interview Notes</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="theme-switch-btn js-theme-toggle" id="sidebarThemeToggle" aria-label="Toggle night mode">
+                    <span class="theme-switch-icons" aria-hidden="true">
+                        <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </span>
+                    <span class="theme-switch-label js-theme-label">Night Mode</span>
+                    <span class="theme-pill" aria-hidden="true"><span class="theme-pill-knob"></span></span>
+                </button>
+                <div class="sidebar-status">
+                    <span class="status-dot"></span>
+                    <div>
+                        <div class="status-title">Local SQLite Storage</div>
+                        <div class="status-sub">127.0.0.1:5000 &bull; {{ current_year }}</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <div class="content-wrapper">
+                {% block page_header %}{% endblock %}
+
+                <!-- Flash Alerts -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-stack" aria-live="polite">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}" role="alert">
+                                    <div class="alert-body">
+                                        {% if category == 'success' %}
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                            </svg>
+                                        {% else %}
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                            </svg>
+                                        {% endif %}
+                                        <span>{{ message }}</span>
+                                    </div>
+                                    <button type="button" class="alert-close" aria-label="Dismiss alert">&times;</button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Shared Delete Confirmation Modal -->
+    <div class="modal" id="deleteConfirmModal" aria-hidden="true" role="dialog" aria-labelledby="deleteModalTitle">
+        <div class="modal-backdrop" data-close-modal="deleteConfirmModal"></div>
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <h2 class="modal-title" id="deleteModalTitle">Confirm Deletion</h2>
+                <button type="button" class="modal-close" data-close-modal="deleteConfirmModal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteModalMessage" class="text-muted">Are you sure you want to delete this record? This action cannot be undone.</p>
+            </div>
+            <form id="deleteConfirmForm" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close-modal="deleteConfirmModal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% block modals %}{% endblock %}
+
+    <!-- Floating Pacman AI Support Widget -->
+    <div class="ai-widget" id="aiWidget">
+        <div class="ai-panel" id="aiPanel" aria-hidden="true" role="dialog" aria-labelledby="aiPanelTitle">
+            <div class="ai-panel-header">
+                <div class="ai-header-info">
+                    <div class="ai-avatar pacman-logo-badge" aria-hidden="true">
+                        <svg class="pacman-logo-svg" width="24" height="24" viewBox="0 0 26 24" fill="none">
+                            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C15.56 22 18.68 20.14 20.45 17.34L12 12L20.45 6.66C18.68 3.86 15.56 2 12 2Z" fill="#FACC15"/>
+                            <circle cx="11.5" cy="6.8" r="1.35" fill="#0F172A"/>
+                            <circle class="logo-pellet p1" cx="18.5" cy="12" r="1.4" fill="#FDE68A"/>
+                            <circle class="logo-pellet p2" cx="23" cy="12" r="1.2" fill="#93C5FD"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="ai-title" id="aiPanelTitle">Pacman AI</h2>
+                        <div class="ai-subtitle"><span class="ai-online-dot"></span> Arcade Guide &bull; Free &amp; Local</div>
+                    </div>
+                </div>
+                <button type="button" class="ai-close-btn" id="aiCloseBtn" aria-label="Close Pacman AI">&times;</button>
+            </div>
+
+            <div class="ai-messages" id="aiMessages" aria-live="polite">
+                <div class="ai-msg ai-msg-bot">
+                    <div class="ai-bubble">
+                        Waka-waka! I'm <strong>Pacman AI</strong>. Tap a quick button below or ask any question—I'll chomp through your data and explain everything simply!
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-suggestions" id="aiSuggestions">
+                <button type="button" class="ai-chip" data-prompt="Explain this page">Explain this page</button>
+                <button type="button" class="ai-chip" data-prompt="Show my current summary">My summary</button>
+                <button type="button" class="ai-chip" data-prompt="How do I add an application?">Add application</button>
+                <button type="button" class="ai-chip" data-prompt="How does Night Mode work?">Night Mode</button>
+            </div>
+
+            <form class="ai-input-form" id="aiForm">
+                <input
+                    type="text"
+                    id="aiInput"
+                    class="ai-input"
+                    placeholder="Ask Pacman AI anything..."
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" class="ai-send-btn" id="aiSendBtn" aria-label="Send message">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        <button type="button" class="ai-launcher" id="aiLauncherBtn" aria-expanded="false" aria-controls="aiPanel" title="Open Pacman AI">
+            <span class="ai-launcher-ring" aria-hidden="true"></span>
+            <span class="launcher-pacman-icon" aria-hidden="true">
+                <svg class="pacman-logo-svg" width="24" height="22" viewBox="0 0 26 24" fill="none">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C15.56 22 18.68 20.14 20.45 17.34L12 12L20.45 6.66C18.68 3.86 15.56 2 12 2Z" fill="#FACC15"/>
+                    <circle cx="11.5" cy="6.8" r="1.35" fill="#0F172A"/>
+                    <circle class="logo-pellet p1" cx="18.5" cy="12" r="1.4" fill="#FEF08A"/>
+                    <circle class="logo-pellet p2" cx="23" cy="12" r="1.15" fill="#FFFFFF"/>
+                </svg>
+            </span>
+            <span class="ai-launcher-text">Pacman AI</span>
+        </button>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+

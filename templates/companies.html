@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Companies | Student Placement Tracker{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Company Management</h1>
+        <p class="page-subtitle">Track target companies, job roles, eligibility criteria, packages, and deadlines.</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="openAddCompanyBtn">+ Add Company</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Bar -->
+<section class="card toolbar-card">
+    <form method="GET" action="{{ url_for('companies') }}" class="filter-bar">
+        <div class="filter-input-group">
+            <label for="companySearch" class="sr-only">Search companies</label>
+            <input type="text" id="companySearch" name="search" value="{{ search }}" placeholder="Search by company name, role, location, or eligibility..." class="form-control">
+        </div>
+        <div class="filter-select-group">
+            <label for="jobTypeFilter" class="sr-only">Filter by job type</label>
+            <select id="jobTypeFilter" name="job_type" class="form-control">
+                <option value="">All Job Types</option>
+                {% for jt in job_types %}
+                    <option value="{{ jt }}" {% if selected_job_type == jt %}selected{% endif %}>{{ jt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if search or selected_job_type %}
+                <a href="{{ url_for('companies') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Companies Listing -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Tracked Companies ({{ companies | length }})</h2>
+            <p class="card-subtitle">Click a company name to inspect full details, linked applications, and interviews.</p>
+        </div>
+    </div>
+
+    {% if companies %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company Name</th>
+                        <th>Job Role</th>
+                        <th>Location</th>
+                        <th>Job Type</th>
+                        <th>Package / Stipend</th>
+                        <th>Deadline</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for company in companies %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('company_detail', company_id=company.id) }}" class="table-link font-semibold">
+                                {{ company.name }}
+                            </a>
+                            {% if company.eligibility %}
+                                <div class="text-xs text-muted truncate-max">{{ company.eligibility }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ company.job_role }}</td>
+                        <td>{{ company.location }}</td>
+                        <td>
+                            <span class="badge {% if company.job_type == 'Full-time' %}badge-blue{% elif company.job_type == 'Internship' %}badge-indigo{% else %}badge-slate{% endif %}">
+                                {{ company.job_type }}
+                            </span>
+                        </td>
+                        <td>{{ company.package or '—' }}</td>
+                        <td>{{ company.deadline | format_date }}</td>
+                        <td class="text-right">
+                            <div class="action-group">
+                                <a href="{{ url_for('company_detail', company_id=company.id) }}" class="btn btn-xs btn-secondary">View</a>
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-secondary js-edit-company"
+                                    data-action="{{ url_for('edit_company', company_id=company.id) }}"
+                                    data-record='{{ company | row_dict | tojson }}'
+                                >Edit</button>
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-danger-outline js-delete-btn"
+                                    data-delete-url="{{ url_for('delete_company', company_id=company.id) }}"
+                                    data-delete-title="Delete {{ company.name }}"
+                                    data-delete-message="Are you sure you want to delete '{{ company.name }}'? Any applications and interviews linked to this company will also be removed."
+                                >Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M3 21h18"></path>
+                    <path d="M5 21V7l8-4v18"></path>
+                    <path d="M19 21V11l-6-4"></path>
+                </svg>
+            </div>
+            {% if search or selected_job_type %}
+                <h3>No matching companies found</h3>
+                <p>Try adjusting your search keywords or clearing the job type filter.</p>
+                <a href="{{ url_for('companies') }}" class="btn btn-sm btn-secondary">Clear Filters</a>
+            {% else %}
+                <h3>No companies added yet</h3>
+                <p>Start building your placement list by adding your first target company.</p>
+                <button type="button" class="btn btn-sm btn-primary" id="emptyAddCompanyBtn">+ Add First Company</button>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block modals %}
+<!-- Add / Edit Company Modal -->
+<div class="modal" id="companyModal" aria-hidden="true" role="dialog" aria-labelledby="companyModalTitle">
+    <div class="modal-backdrop" data-close-modal="companyModal"></div>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h2 class="modal-title" id="companyModalTitle">Add New Company</h2>
+            <button type="button" class="modal-close" data-close-modal="companyModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="companyForm" method="POST" action="{{ url_for('add_company') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="companyName">Company Name <span class="required">*</span></label>
+                        <input type="text" id="companyName" name="name" class="form-control" required placeholder="e.g., Infosys, Google, Zoho">
+                    </div>
+                    <div class="form-group">
+                        <label for="companyRole">Job Role <span class="required">*</span></label>
+                        <input type="text" id="companyRole" name="job_role" class="form-control" required placeholder="e.g., Software Engineer Intern">
+                    </div>
+                    <div class="form-group">
+                        <label for="companyLocation">Company Location <span class="required">*</span></label>
+                        <input type="text" id="companyLocation" name="location" class="form-control" required placeholder="e.g., Bengaluru / Remote">
+                    </div>
+                    <div class="form-group">
+                        <label for="companyJobType">Job Type <span class="required">*</span></label>
+                        <select id="companyJobType" name="job_type" class="form-control" required>
+                            {% for jt in job_types %}
+                                <option value="{{ jt }}">{{ jt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="companyPackage">Package / Stipend <span class="optional">(Optional)</span></label>
+                        <input type="text" id="companyPackage" name="package" class="form-control" placeholder="e.g., 10 LPA or ₹35,000/month">
+                    </div>
+                    <div class="form-group">
+                        <label for="companyDeadline">Application Deadline <span class="optional">(Optional)</span></label>
+                        <input type="date" id="companyDeadline" name="deadline" class="form-control">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="companyEligibility">Eligibility Criteria <span class="optional">(Optional)</span></label>
+                        <input type="text" id="companyEligibility" name="eligibility" class="form-control" placeholder="e.g., B.Tech/MCA, 7.5+ CGPA, No active backlogs">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="companyDescription">Company Description <span class="optional">(Optional)</span></label>
+                        <textarea id="companyDescription" name="description" rows="3" class="form-control" placeholder="Role responsibilities, tech stack, or company overview..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="companyNotes">Additional Notes <span class="optional">(Optional)</span></label>
+                        <textarea id="companyNotes" name="notes" rows="2" class="form-control" placeholder="Referral contact, campus drive date, bond info..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="companyModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="companySubmitBtn">Save Company</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Interview Notes | Student Placement Tracker{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Interview Notes</h1>
+        <p class="page-subtitle">Capture technical questions, HR answers, company research, and interview experiences.</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="openAddNoteBtn">+ Create Note</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Category Filter -->
+<section class="card toolbar-card">
+    <form method="GET" action="{{ url_for('notes') }}" class="filter-bar">
+        <div class="filter-input-group">
+            <label for="noteSearch" class="sr-only">Search notes</label>
+            <input type="text" id="noteSearch" name="search" value="{{ search }}" placeholder="Search notes by title or content..." class="form-control">
+        </div>
+        <div class="filter-select-group">
+            <label for="noteCategoryFilter" class="sr-only">Filter by category</label>
+            <select id="noteCategoryFilter" name="category" class="form-control">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if search or selected_category %}
+                <a href="{{ url_for('notes') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Notes Cards Grid -->
+{% if notes %}
+<section class="notes-grid">
+    {% for note in notes %}
+    <article class="card note-card">
+        <div class="note-card-top">
+            <span class="badge badge-blue">{{ note.category }}</span>
+            <span class="text-xs text-muted">Updated {{ note.updated_at | format_date }}</span>
+        </div>
+        <h2 class="note-title">{{ note.title }}</h2>
+        <p class="note-preview">{{ note.content }}</p>
+        <div class="note-card-footer">
+            <span class="text-xs text-muted">Created {{ note.created_at | format_date }}</span>
+            <div class="action-group">
+                <button
+                    type="button"
+                    class="btn btn-xs btn-secondary js-view-note"
+                    data-record='{{ note | row_dict | tojson }}'
+                >View</button>
+                <button
+                    type="button"
+                    class="btn btn-xs btn-secondary js-edit-note"
+                    data-action="{{ url_for('edit_note', note_id=note.id) }}"
+                    data-record='{{ note | row_dict | tojson }}'
+                >Edit</button>
+                <button
+                    type="button"
+                    class="btn btn-xs btn-danger-outline js-delete-btn"
+                    data-delete-url="{{ url_for('delete_note', note_id=note.id) }}"
+                    data-delete-title="Delete Note"
+                    data-delete-message="Are you sure you want to delete the note '{{ note.title }}'?"
+                >Delete</button>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="card">
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+        </div>
+        {% if search or selected_category %}
+            <h3>No matching notes found</h3>
+            <p>Try searching with different keywords or clearing the category filter.</p>
+            <a href="{{ url_for('notes') }}" class="btn btn-sm btn-secondary">Clear Filters</a>
+        {% else %}
+            <h3>No interview notes saved yet</h3>
+            <p>Keep your key concepts, HR stories, and post-interview reflections organized in one place.</p>
+            <button type="button" class="btn btn-sm btn-primary" id="emptyAddNoteBtn">+ Create First Note</button>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+<!-- View Note Modal -->
+<div class="modal" id="viewNoteModal" aria-hidden="true" role="dialog" aria-labelledby="viewNoteTitle">
+    <div class="modal-backdrop" data-close-modal="viewNoteModal"></div>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <div>
+                <span class="badge badge-blue" id="viewNoteCategory">Category</span>
+                <h2 class="modal-title mt-xs" id="viewNoteTitle">Note Title</h2>
+            </div>
+            <button type="button" class="modal-close" data-close-modal="viewNoteModal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="note-full-content pre-wrap" id="viewNoteContent"></div>
+            <div class="detail-timestamps mt-md">
+                <span id="viewNoteCreated"></span>
+                <span id="viewNoteUpdated"></span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close-modal="viewNoteModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Note Modal -->
+<div class="modal" id="noteModal" aria-hidden="true" role="dialog" aria-labelledby="noteModalTitle">
+    <div class="modal-backdrop" data-close-modal="noteModal"></div>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h2 class="modal-title" id="noteModalTitle">Create Interview Note</h2>
+            <button type="button" class="modal-close" data-close-modal="noteModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="noteForm" method="POST" action="{{ url_for('add_note') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="noteTitle">Title <span class="required">*</span></label>
+                        <input type="text" id="noteTitle" name="title" class="form-control" required placeholder="e.g., Tell me about yourself - STAR format">
+                    </div>
+                    <div class="form-group">
+                        <label for="noteCategory">Category <span class="required">*</span></label>
+                        <select id="noteCategory" name="category" class="form-control" required>
+                            {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="noteContent">Content <span class="required">*</span></label>
+                        <textarea id="noteContent" name="content" rows="8" class="form-control" required placeholder="Write your questions, answers, key takeaways, or concepts here..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="noteModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="noteSubmitBtn">Save Note</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

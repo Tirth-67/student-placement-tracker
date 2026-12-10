@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Applications | Student Placement Tracker{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Job Application Tracker</h1>
+        <p class="page-subtitle">Monitor every application stage from initial interest through final offer.</p>
+    </div>
+    <div class="header-actions">
+        {% if companies %}
+            <button type="button" class="btn btn-primary" id="openAddApplicationBtn">+ Add Application</button>
+        {% else %}
+            <a href="{{ url_for('companies') }}" class="btn btn-primary">+ Add Company First</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if not companies %}
+<div class="info-banner">
+    <div>
+        <strong>Add a company first:</strong> Job applications are linked to tracked companies. Add at least one company in the Companies section before creating an application.
+    </div>
+    <a href="{{ url_for('companies') }}" class="btn btn-sm btn-primary">Go to Companies</a>
+</div>
+{% endif %}
+
+<!-- Search & Status Filter -->
+<section class="card toolbar-card">
+    <form method="GET" action="{{ url_for('applications') }}" class="filter-bar">
+        <div class="filter-input-group">
+            <label for="appSearch" class="sr-only">Search applications</label>
+            <input type="text" id="appSearch" name="search" value="{{ search }}" placeholder="Search by company name, job role, or notes..." class="form-control">
+        </div>
+        <div class="filter-select-group">
+            <label for="statusFilter" class="sr-only">Filter by status</label>
+            <select id="statusFilter" name="status" class="form-control">
+                <option value="">All Statuses</option>
+                {% for st in statuses %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if search or selected_status %}
+                <a href="{{ url_for('applications') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Applications Table -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Applications ({{ applications | length }})</h2>
+            <p class="card-subtitle">Change status inline or edit full details anytime.</p>
+        </div>
+    </div>
+
+    {% if applications %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Job Role</th>
+                        <th>Applied Date</th>
+                        <th>Status</th>
+                        <th>Quick Status</th>
+                        <th>Package</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app_item in applications %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('company_detail', company_id=app_item.company_id) }}" class="table-link font-semibold">
+                                {{ app_item.company_name }}
+                            </a>
+                            {% if app_item.notes %}
+                                <div class="text-xs text-muted truncate-max">{{ app_item.notes }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ app_item.job_role }}</td>
+                        <td>{{ app_item.application_date | format_date }}</td>
+                        <td>
+                            <span class="badge status-badge-{{ app_item.status | lower | replace(' ', '-') }}">
+                                {{ app_item.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('change_application_status', app_id=app_item.id) }}" class="inline-status-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <select name="status" class="form-control form-control-sm js-auto-submit" aria-label="Change status for {{ app_item.company_name }}">
+                                    {% for st in statuses %}
+                                        <option value="{{ st }}" {% if app_item.status == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        </td>
+                        <td>{{ app_item.package or '—' }}</td>
+                        <td class="text-right">
+                            <div class="action-group">
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-secondary js-edit-application"
+                                    data-action="{{ url_for('edit_application', app_id=app_item.id) }}"
+                                    data-record='{{ app_item | row_dict | tojson }}'
+                                >Edit</button>
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-danger-outline js-delete-btn"
+                                    data-delete-url="{{ url_for('delete_application', app_id=app_item.id) }}"
+                                    data-delete-title="Delete Application"
+                                    data-delete-message="Remove the application for '{{ app_item.job_role }}' at '{{ app_item.company_name }}'?"
+                                >Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+            </div>
+            {% if search or selected_status %}
+                <h3>No matching applications found</h3>
+                <p>Try clearing your search or status filter.</p>
+                <a href="{{ url_for('applications') }}" class="btn btn-sm btn-secondary">Clear Filters</a>
+            {% else %}
+                <h3>No job applications recorded yet</h3>
+                <p>Keep track of every role you apply to and monitor where each application stands.</p>
+                {% if companies %}
+                    <button type="button" class="btn btn-sm btn-primary" id="emptyAddApplicationBtn">+ Add First Application</button>
+                {% else %}
+                    <a href="{{ url_for('companies') }}" class="btn btn-sm btn-primary">Add a Company First</a>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block modals %}
+<!-- Add / Edit Application Modal -->
+<div class="modal" id="applicationModal" aria-hidden="true" role="dialog" aria-labelledby="applicationModalTitle">
+    <div class="modal-backdrop" data-close-modal="applicationModal"></div>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h2 class="modal-title" id="applicationModalTitle">Add Job Application</h2>
+            <button type="button" class="modal-close" data-close-modal="applicationModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="applicationForm" method="POST" action="{{ url_for('add_application') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="appCompanyId">Company Name <span class="required">*</span></label>
+                        <select id="appCompanyId" name="company_id" class="form-control" required>
+                            <option value="">Select a company...</option>
+                            {% for comp in companies %}
+                                <option value="{{ comp.id }}" data-role="{{ comp.job_role }}" data-package="{{ comp.package }}">
+                                    {{ comp.name }} ({{ comp.job_role }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="appJobRole">Job Role <span class="required">*</span></label>
+                        <input type="text" id="appJobRole" name="job_role" class="form-control" required placeholder="e.g., Software Developer">
+                    </div>
+                    <div class="form-group">
+                        <label for="appDate">Application Date <span class="required">*</span></label>
+                        <input type="date" id="appDate" name="application_date" value="{{ today_iso }}" data-default-date="{{ today_iso }}" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="appStatus">Application Status <span class="required">*</span></label>
+                        <select id="appStatus" name="status" class="form-control" required>
+                            {% for st in statuses %}
+                                <option value="{{ st }}">{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="appPackage">Package <span class="optional">(Optional)</span></label>
+                        <input type="text" id="appPackage" name="package" class="form-control" placeholder="e.g., 12 LPA">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="appNotes">Job Description or Notes <span class="optional">(Optional)</span></label>
+                        <textarea id="appNotes" name="notes" rows="3" class="form-control" placeholder="Resume version used, portal link, recruiter details, or role summary..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="applicationModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="applicationSubmitBtn">Save Application</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Preparation Tracker | Student Placement Tracker{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Placement Preparation Tracker</h1>
+        <p class="page-subtitle">Organize core CS subjects, coding topics, aptitude, and HR prep with priorities and target dates.</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="openAddPrepBtn">+ Add Topic</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Overall Preparation Progress Card -->
+<section class="card section-gap">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Overall Preparation Progress</h2>
+            <p class="card-subtitle">Calculated dynamically from completed topics across all categories</p>
+        </div>
+        <span class="progress-badge">{{ summary.progress }}% Complete</span>
+    </div>
+    <div class="progress-wrapper">
+        <div class="progress-track progress-track-lg" role="progressbar" aria-valuenow="{{ summary.progress }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width: {{ summary.progress }}%;"></div>
+        </div>
+        <div class="progress-legend">
+            <span class="legend-item"><span class="dot dot-navy"></span> Total Topics: <strong>{{ summary.total }}</strong></span>
+            <span class="legend-item"><span class="dot dot-green"></span> Completed: <strong>{{ summary.completed }}</strong></span>
+            <span class="legend-item"><span class="dot dot-blue"></span> In Progress: <strong>{{ summary.in_progress }}</strong></span>
+            <span class="legend-item"><span class="dot dot-gray"></span> Not Started: <strong>{{ summary.not_started }}</strong></span>
+        </div>
+    </div>
+</section>
+
+<!-- Search & Filters -->
+<section class="card toolbar-card">
+    <form method="GET" action="{{ url_for('preparation') }}" class="filter-bar">
+        <div class="filter-input-group">
+            <label for="prepSearch" class="sr-only">Search preparation topics</label>
+            <input type="text" id="prepSearch" name="search" value="{{ search }}" placeholder="Search topics or notes..." class="form-control">
+        </div>
+        <div class="filter-select-group">
+            <label for="prepCategoryFilter" class="sr-only">Category</label>
+            <select id="prepCategoryFilter" name="category" class="form-control">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-select-group">
+            <label for="prepStatusFilter" class="sr-only">Status</label>
+            <select id="prepStatusFilter" name="status" class="form-control">
+                <option value="">All Statuses</option>
+                {% for st in statuses %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-select-group">
+            <label for="prepPriorityFilter" class="sr-only">Priority</label>
+            <select id="prepPriorityFilter" name="priority" class="form-control">
+                <option value="">All Priorities</option>
+                {% for pr in priorities %}
+                    <option value="{{ pr }}" {% if selected_priority == pr %}selected{% endif %}>{{ pr }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if search or selected_category or selected_status or selected_priority %}
+                <a href="{{ url_for('preparation') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Topics Table -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Preparation Topics ({{ topics | length }})</h2>
+            <p class="card-subtitle">Update topic status directly to recalculate your readiness score</p>
+        </div>
+    </div>
+
+    {% if topics %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Topic</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Target Date</th>
+                        <th>Status</th>
+                        <th>Quick Update</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for topic in topics %}
+                    <tr>
+                        <td>
+                            <div class="font-semibold">{{ topic.title }}</div>
+                            {% if topic.notes %}
+                                <div class="text-xs text-muted truncate-max">{{ topic.notes }}</div>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge badge-blue">{{ topic.category }}</span></td>
+                        <td>
+                            <span class="badge priority-badge-{{ topic.priority | lower }}">{{ topic.priority }}</span>
+                        </td>
+                        <td>{{ topic.target_date | format_date }}</td>
+                        <td>
+                            <span class="badge prep-badge-{{ topic.status | lower | replace(' ', '-') }}">{{ topic.status }}</span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('change_preparation_status', topic_id=topic.id) }}" class="inline-status-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <select name="status" class="form-control form-control-sm js-auto-submit" aria-label="Update status for {{ topic.title }}">
+                                    {% for st in statuses %}
+                                        <option value="{{ st }}" {% if topic.status == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        </td>
+                        <td class="text-right">
+                            <div class="action-group">
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-secondary js-edit-prep"
+                                    data-action="{{ url_for('edit_preparation_topic', topic_id=topic.id) }}"
+                                    data-record='{{ topic | row_dict | tojson }}'
+                                >Edit</button>
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-danger-outline js-delete-btn"
+                                    data-delete-url="{{ url_for('delete_preparation_topic', topic_id=topic.id) }}"
+                                    data-delete-title="Delete Topic"
+                                    data-delete-message="Remove '{{ topic.title }}' from your preparation tracker?"
+                                >Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+            {% if search or selected_category or selected_status or selected_priority %}
+                <h3>No matching preparation topics</h3>
+                <p>Try clearing some filters to view your saved topics.</p>
+                <a href="{{ url_for('preparation') }}" class="btn btn-sm btn-secondary">Clear Filters</a>
+            {% else %}
+                <h3>No preparation topics added yet</h3>
+                <p>Add topics across DSA, Python, DBMS, OS, SQL, Aptitude, Cloud, and HR prep to monitor progress.</p>
+                <button type="button" class="btn btn-sm btn-primary" id="emptyAddPrepBtn">+ Add First Topic</button>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block modals %}
+<!-- Add / Edit Preparation Topic Modal -->
+<div class="modal" id="preparationModal" aria-hidden="true" role="dialog" aria-labelledby="prepModalTitle">
+    <div class="modal-backdrop" data-close-modal="preparationModal"></div>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h2 class="modal-title" id="prepModalTitle">Add Preparation Topic</h2>
+            <button type="button" class="modal-close" data-close-modal="preparationModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="preparationForm" method="POST" action="{{ url_for('add_preparation_topic') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="prepCategory">Category <span class="required">*</span></label>
+                        <select id="prepCategory" name="category" class="form-control" required>
+                            {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="prepTitle">Topic Title <span class="required">*</span></label>
+                        <input type="text" id="prepTitle" name="title" class="form-control" required placeholder="e.g., Dynamic Programming, SQL Joins, Normalization">
+                    </div>
+                    <div class="form-group">
+                        <label for="prepStatus">Status <span class="required">*</span></label>
+                        <select id="prepStatus" name="status" class="form-control" required>
+                            {% for st in statuses %}
+                                <option value="{{ st }}">{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="prepPriority">Priority <span class="required">*</span></label>
+                        <select id="prepPriority" name="priority" class="form-control" required>
+                            {% for pr in priorities %}
+                                <option value="{{ pr }}" {% if pr == 'Medium' %}selected{% endif %}>{{ pr }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="prepTargetDate">Target Completion Date <span class="optional">(Optional)</span></label>
+                        <input type="date" id="prepTargetDate" name="target_date" class="form-control">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="prepNotes">Personal Notes <span class="optional">(Optional)</span></label>
+                        <textarea id="prepNotes" name="notes" rows="3" class="form-control" placeholder="Study resources, practice problem links, or key points to revise..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="preparationModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="prepSubmitBtn">Save Topic</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

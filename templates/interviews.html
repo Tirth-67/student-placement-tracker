@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Interviews | Student Placement Tracker{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Interview Tracker</h1>
+        <p class="page-subtitle">Schedule rounds, manage meeting links, and record outcomes across all stages.</p>
+    </div>
+    <div class="header-actions">
+        {% if companies %}
+            <button type="button" class="btn btn-primary" id="openAddInterviewBtn">+ Schedule Interview</button>
+        {% else %}
+            <a href="{{ url_for('companies') }}" class="btn btn-primary">+ Add Company First</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if not companies %}
+<div class="info-banner">
+    <div>
+        <strong>Add a company first:</strong> Interviews are linked to tracked companies. Add a company first to schedule an interview.
+    </div>
+    <a href="{{ url_for('companies') }}" class="btn btn-sm btn-primary">Go to Companies</a>
+</div>
+{% endif %}
+
+<!-- Search & Filter -->
+<section class="card toolbar-card">
+    <form method="GET" action="{{ url_for('interviews') }}" class="filter-bar">
+        <div class="filter-input-group">
+            <label for="interviewSearch" class="sr-only">Search interviews</label>
+            <input type="text" id="interviewSearch" name="search" value="{{ search }}" placeholder="Search by company, job role, or notes..." class="form-control">
+        </div>
+        <div class="filter-select-group">
+            <label for="roundFilter" class="sr-only">Filter by round</label>
+            <select id="roundFilter" name="round" class="form-control">
+                <option value="">All Rounds</option>
+                {% for rnd in rounds %}
+                    <option value="{{ rnd }}" {% if selected_round == rnd %}selected{% endif %}>{{ rnd }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-select-group">
+            <label for="modeFilter" class="sr-only">Filter by mode</label>
+            <select id="modeFilter" name="mode" class="form-control">
+                <option value="">All Modes</option>
+                {% for md in modes %}
+                    <option value="{{ md }}" {% if selected_mode == md %}selected{% endif %}>{{ md }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if search or selected_round or selected_mode %}
+                <a href="{{ url_for('interviews') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Upcoming Interviews -->
+<section class="card section-gap">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Upcoming Interviews ({{ upcoming_interviews | length }})</h2>
+            <p class="card-subtitle">Scheduled rounds awaiting completion</p>
+        </div>
+    </div>
+
+    {% if upcoming_interviews %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company &amp; Role</th>
+                        <th>Round</th>
+                        <th>Date &amp; Time</th>
+                        <th>Mode</th>
+                        <th>Meeting Link</th>
+                        <th>Result</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for iv in upcoming_interviews %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('company_detail', company_id=iv.company_id) }}" class="table-link font-semibold">{{ iv.company_name }}</a>
+                            <div class="text-xs text-muted">{{ iv.job_role }}</div>
+                            {% if iv.notes %}
+                                <div class="text-xs text-muted truncate-max">{{ iv.notes }}</div>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge badge-indigo">{{ iv.interview_round }}</span></td>
+                        <td>
+                            <div>{{ iv.interview_date | format_date }}</div>
+                            <div class="text-xs text-muted">{{ iv.interview_time | format_time }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {% if iv.interview_mode == 'Online' %}badge-blue{% else %}badge-slate{% endif %}">
+                                {{ iv.interview_mode }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if iv.meeting_link %}
+                                <a href="{{ iv.meeting_link }}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-secondary">Join Link</a>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge result-badge-{{ iv.result | lower | replace(' ', '-') }}">{{ iv.result }}</span>
+                        </td>
+                        <td class="text-right">
+                            <div class="action-group">
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-secondary js-edit-interview"
+                                    data-action="{{ url_for('edit_interview', interview_id=iv.id) }}"
+                                    data-record='{{ iv | row_dict | tojson }}'
+                                >Edit</button>
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-danger-outline js-delete-btn"
+                                    data-delete-url="{{ url_for('delete_interview', interview_id=iv.id) }}"
+                                    data-delete-title="Delete Interview"
+                                    data-delete-message="Delete the '{{ iv.interview_round }}' interview for '{{ iv.company_name }}'?"
+                                >Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state compact">
+            <h3>No upcoming interviews</h3>
+            <p>Schedule your next assessment, technical round, or HR interview to stay prepared.</p>
+            {% if companies %}
+                <button type="button" class="btn btn-sm btn-primary" id="emptyAddInterviewBtn">+ Schedule Interview</button>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+<!-- Completed / Past Interviews -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Completed &amp; Past Interviews ({{ completed_interviews | length }})</h2>
+            <p class="card-subtitle">Rounds with recorded outcomes or past interview dates</p>
+        </div>
+    </div>
+
+    {% if completed_interviews %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company &amp; Role</th>
+                        <th>Round</th>
+                        <th>Date &amp; Time</th>
+                        <th>Mode</th>
+                        <th>Result</th>
+                        <th>Notes</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for iv in completed_interviews %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('company_detail', company_id=iv.company_id) }}" class="table-link font-semibold">{{ iv.company_name }}</a>
+                            <div class="text-xs text-muted">{{ iv.job_role }}</div>
+                        </td>
+                        <td><span class="badge badge-indigo">{{ iv.interview_round }}</span></td>
+                        <td>
+                            <div>{{ iv.interview_date | format_date }}</div>
+                            <div class="text-xs text-muted">{{ iv.interview_time | format_time }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {% if iv.interview_mode == 'Online' %}badge-blue{% else %}badge-slate{% endif %}">
+                                {{ iv.interview_mode }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge result-badge-{{ iv.result | lower | replace(' ', '-') }}">{{ iv.result }}</span>
+                        </td>
+                        <td>
+                            <span class="text-sm text-muted truncate-max">{{ iv.notes or '—' }}</span>
+                        </td>
+                        <td class="text-right">
+                            <div class="action-group">
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-secondary js-edit-interview"
+                                    data-action="{{ url_for('edit_interview', interview_id=iv.id) }}"
+                                    data-record='{{ iv | row_dict | tojson }}'
+                                >Edit</button>
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-danger-outline js-delete-btn"
+                                    data-delete-url="{{ url_for('delete_interview', interview_id=iv.id) }}"
+                                    data-delete-title="Delete Interview"
+                                    data-delete-message="Delete the '{{ iv.interview_round }}' interview for '{{ iv.company_name }}'?"
+                                >Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state compact">
+            <h3>No completed interviews yet</h3>
+            <p>Once an interview passes or you update its result (Cleared, Not Cleared, etc.), it will appear here.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block modals %}
+<!-- Add / Edit Interview Modal -->
+<div class="modal" id="interviewModal" aria-hidden="true" role="dialog" aria-labelledby="interviewModalTitle">
+    <div class="modal-backdrop" data-close-modal="interviewModal"></div>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h2 class="modal-title" id="interviewModalTitle">Schedule Interview</h2>
+            <button type="button" class="modal-close" data-close-modal="interviewModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="interviewForm" method="POST" action="{{ url_for('add_interview') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="ivCompanyId">Company Name <span class="required">*</span></label>
+                        <select id="ivCompanyId" name="company_id" class="form-control" required>
+                            <option value="">Select a company...</option>
+                            {% for comp in companies %}
+                                <option value="{{ comp.id }}" data-role="{{ comp.job_role }}">
+                                    {{ comp.name }} ({{ comp.job_role }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivJobRole">Job Role <span class="required">*</span></label>
+                        <input type="text" id="ivJobRole" name="job_role" class="form-control" required placeholder="e.g., Backend Engineer">
+                    </div>
+                    <div class="form-group">
+                        <label for="ivRound">Interview Round <span class="required">*</span></label>
+                        <select id="ivRound" name="interview_round" class="form-control" required>
+                            {% for rnd in rounds %}
+                                <option value="{{ rnd }}">{{ rnd }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivMode">Interview Mode <span class="required">*</span></label>
+                        <select id="ivMode" name="interview_mode" class="form-control" required>
+                            {% for md in modes %}
+                                <option value="{{ md }}">{{ md }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivDate">Interview Date <span class="required">*</span></label>
+                        <input type="date" id="ivDate" name="interview_date" value="{{ today_iso }}" data-default-date="{{ today_iso }}" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivTime">Interview Time <span class="required">*</span></label>
+                        <input type="time" id="ivTime" name="interview_time" value="10:00" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="ivLink">Meeting Link <span class="optional">(Optional)</span></label>
+                        <input type="url" id="ivLink" name="meeting_link" class="form-control" placeholder="https://meet.google.com/...">
+                    </div>
+                    <div class="form-group">
+                        <label for="ivResult">Interview Result <span class="required">*</span></label>
+                        <select id="ivResult" name="result" class="form-control" required>
+                            {% for res in results %}
+                                <option value="{{ res }}">{{ res }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="ivNotes">Interview Notes <span class="optional">(Optional)</span></label>
+                        <textarea id="ivNotes" name="notes" rows="3" class="form-control" placeholder="Topics to revise, interviewer name, venue address, or feedback..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="interviewModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="interviewSubmitBtn">Save Interview</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

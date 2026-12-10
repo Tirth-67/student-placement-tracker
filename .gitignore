@@ -1,0 +1,31 @@
+# Python Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Flask Instance Data (Local SQLite DB & Secret Key - never commit)
+instance/
+*.db
+*.sqlite
+*.sqlite3
+.secret_key
+
+# Environment Variables & Logs
+.env
+.env.*
+*.log
+
+# IDE, OS & Temporary Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
