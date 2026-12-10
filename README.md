@@ -1,8 +1,11 @@
 # Student Placement Tracker
 
+![Student Placement Tracker Banner](docs/images/hero-banner.jpg)
+
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Pacman AI](https://img.shields.io/badge/Pacman%20AI-Built--In-FACC15?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)
 
 A modern, zero-budget, local-first web application built with **Python Flask** and **SQLite** to help students organize their entire campus and off-campus placement journey from one clean SaaS-style workspace.
@@ -13,6 +16,7 @@ No paid APIs, no external database hosting, no API keys, and no subscriptions—
 
 ## Table of Contents
 
+- [Visual Preview](#visual-preview)
 - [Project Objectives](#project-objectives)
 - [Key Features](#key-features)
 - [Technology Stack](#technology-stack)
@@ -21,6 +25,18 @@ No paid APIs, no external database hosting, no API keys, and no subscriptions—
 - [Database Architecture](#database-architecture)
 - [Security Practices](#security-practices)
 - [License](#license)
+
+---
+
+## Visual Preview
+
+### Day Mode & Application Pipeline
+![Day Mode Dashboard Preview](docs/images/dashboard-day-mode.jpg)
+*Warm ambient Day Mode workspace featuring live KPI metrics, preparation progress tracking, and color-coded application statuses.*
+
+### Night Mode & Pacman AI Assistant
+![Night Mode and Pacman AI Preview](docs/images/night-mode-pacman-ai.jpg)
+*Midnight-navy Night Mode paired with the built-in **Pacman AI** arcade guide and animated pellet-chomping response lane.*
 
 ---
 
@@ -95,6 +111,9 @@ student-placement-tracker/
 ├── LICENSE                  # MIT License
 ├── README.md                # Project documentation
 ├── .gitignore               # Excludes .venv/, instance/, __pycache__/, and OS files
+│
+├── docs/
+│   └── images/              # README banner and UI/Pacman AI showcase images
 │
 ├── templates/
 │   ├── base.html            # Sidebar layout, theme toggle, flash alerts, Pacman AI widget
