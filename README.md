@@ -2,94 +2,60 @@
 
 ![Student Placement Tracker Banner](docs/images/hero-banner.jpg)
 
-![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white)
-![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
-![Pacman AI](https://img.shields.io/badge/Pacman%20AI-Built--In-FACC15?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)
+A simple, free web app for students to track companies, job applications, interviews, study topics, and notes in one place.
 
-A free, local-first web app built with **Python Flask** and **SQLite** to organize your entire placement journey in one clean dashboard—no paid APIs, keys, or subscriptions required.
+**Project Link:** https://github.com/Tirth-67/student-placement-tracker
 
 ---
 
 ## Preview
 
-### Day Mode & Application Tracker
+### Day Mode
 ![Day Mode Dashboard Preview](docs/images/dashboard-day-mode.jpg)
-*Clean Day Mode dashboard with live placement metrics, preparation progress, and color-coded application statuses.*
+*Clean light view showing your companies, job applications, interviews, and study progress.*
 
 ### Night Mode & Pacman AI
 ![Night Mode and Pacman AI Preview](docs/images/night-mode-pacman-ai.jpg)
-*Midnight-navy Night Mode featuring the built-in **Pacman AI** helper with an animated Pac-Man response track.*
+*Dark mode view with the built-in Pacman AI helper that answers questions about how to use the app.*
 
 ---
 
-## Features
+## What You Can Do
 
-| Section | What You Can Do |
-| :--- | :--- |
-| **Dashboard** | View live totals for companies, applications, upcoming interviews, offers, rejections, and prep progress. |
-| **Companies** | Add, edit, search, filter (`Internship`, `Full-time`, `Part-time`), and view full company profiles. |
-| **Applications** | Track 8 stages from `Interested` to `Selected` / `Rejected` with quick inline status updates. |
-| **Interviews** | Schedule 6 interview rounds (`Online` / `Offline`), save meeting links, and separate upcoming vs. past rounds. |
-| **Preparation** | Manage topics across 12 CS & aptitude categories with priorities, target dates, and live progress %. |
-| **Interview Notes** | Save, view, edit, search, and categorize technical, HR, and company research notes. |
-| **Pacman AI & UI** | Ask the local rule-based Pacman assistant for help or live stats, and switch smoothly between Day & Night Mode. |
-
----
-
-## Tech Stack
-
-- **Backend:** Python 3.13, Flask 3.1.3, Jinja2
-- **Database:** SQLite (`instance/placement_tracker.db`, initialized automatically with foreign keys)
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript (zero external CDNs or paid assets)
-- **Security:** CSRF token protection on all forms/API requests and parameterized SQL queries
+- **Dashboard:** See your total companies, applications, upcoming interviews, offers, and study progress at a glance.
+- **Companies:** Save company names, job roles, locations, salary packages, deadlines, and notes.
+- **Job Applications:** Track every application from *Applied* to *Selected* or *Rejected*.
+- **Interviews:** Schedule interview dates, times, rounds, and meeting links.
+- **Study Tracker:** Track topics like Python, Java, DSA, SQL, and Aptitude with a live progress bar.
+- **Notes:** Save technical questions, HR answers, and company research.
+- **Day & Night Mode:** Switch easily between light and dark themes.
+- **Pacman AI:** Ask the friendly built-in helper whenever you need guidance.
 
 ---
 
-## Quick Start
+## How to Run Locally
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/Tirth-67/student-placement-tracker.git
-cd student-placement-tracker
-```
-
-**Windows (PowerShell):**
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python app.py
-```
-
-**macOS / Linux:**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
-```
-
-Open **http://127.0.0.1:5000** in your browser.
+1. Open the project folder in your terminal.
+2. Install the required package:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Start the app:
+   ```bash
+   python app.py
+   ```
+4. Open **http://127.0.0.1:5000** in your browser.
 
 ---
 
-## Project Structure
+## Built With
 
-```text
-student-placement-tracker/
-├── app.py              # Flask routes, validation, and CSRF protection
-├── assistant.py        # Local rule-based Pacman AI helper
-├── database.py         # SQLite setup and parameterized queries (5 tables)
-├── requirements.txt    # Python dependencies
-├── templates/          # Jinja2 HTML pages
-├── static/             # CSS styles and Vanilla JS
-└── docs/images/        # README preview images
-```
+- Python & Flask
+- SQLite (saves your data locally on your computer)
+- HTML, CSS, and JavaScript
 
 ---
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+MIT License
